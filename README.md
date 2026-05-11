@@ -4,10 +4,10 @@ An [endcord](https://github.com/SparkLost/endcord) extension that fixes gateway 
 
 ## Installation
 
-Clone or copy this repository into `~/.local/share/endcord/Extensions/`:
+Clone or copy this repository into `~/.config/endcord/Extensions/`:
 
 ```
-~/.local/share/endcord/Extensions/endcord_gateway_fix/
+~/.config/endcord/Extensions/endcord_gateway_fix/
 └── endcord_gateway_fix.py
 ```
 
