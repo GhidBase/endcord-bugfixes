@@ -2,9 +2,10 @@ import logging
 import time
 
 EXT_NAME = "Gateway Fix"
-EXT_VERSION = "1.3.0"
+EXT_VERSION = "1.3.1"
 EXT_ENDCORD_VERSION = "1.4.2"
 EXT_DESCRIPTION = "Guards gateway.send against ws=None; prevents op-13 with null channel; blocks op-41 and QOS heartbeat that cause 4002 loops; rate-limits reconnect loops."
+EXT_SOURCE = "https://github.com/GhidBase/endcord-bugfixes"
 
 logger = logging.getLogger(__name__)
 
