@@ -2,9 +2,9 @@ import logging
 import time
 
 EXT_NAME = "Gateway Fix"
-EXT_VERSION = "1.1.0"
+EXT_VERSION = "1.2.0"
 EXT_ENDCORD_VERSION = "1.4.2"
-EXT_DESCRIPTION = "Guards gateway.send against ws=None; prevents op-13 with null channel; rate-limits reconnect loops."
+EXT_DESCRIPTION = "Guards gateway.send against ws=None; prevents op-13 with null channel; blocks op-41 and QOS heartbeat that cause 4002 loops; rate-limits reconnect loops."
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +26,17 @@ class Extension:
         def _safe_send(request):
             if not gateway.ws:
                 return
+            op = request.get("op")
+            # Op 41 (time-spent analytics) fires immediately on every connection due to a
+            # time_spent_event_time initialization quirk, and Discord rejects it with 4002.
+            if op == 41:
+                logger.debug("gateway_fix: suppressed op 41 (time-spent event)")
+                return
+            # QOS heartbeat format {"op":1,"d":{"seq":...,"qos":...}} is non-standard and
+            # causes 4002. Normalize to the standard {"op":1,"d":seq_int} format.
+            if op == 1 and isinstance(request.get("d"), dict):
+                request = {"op": 1, "d": request["d"].get("seq")}
+                logger.debug("gateway_fix: normalized QOS heartbeat to standard format")
             _orig_send(request)
 
         def _safe_subscribe(channel_id, guild_id):
