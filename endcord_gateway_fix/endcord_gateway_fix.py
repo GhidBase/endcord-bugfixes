@@ -2,7 +2,7 @@ import logging
 import time
 
 EXT_NAME = "Gateway Fix"
-EXT_VERSION = "1.2.0"
+EXT_VERSION = "1.3.0"
 EXT_ENDCORD_VERSION = "1.4.2"
 EXT_DESCRIPTION = "Guards gateway.send against ws=None; prevents op-13 with null channel; blocks op-41 and QOS heartbeat that cause 4002 loops; rate-limits reconnect loops."
 
@@ -18,10 +18,12 @@ class Extension:
         self.app = app
         self._reconnect_times = []
 
-    def on_main_start(self):
-        gateway = self.app.gateway
+        # Wrap gateway.send here in __init__, not on_main_start.
+        # The heartbeat thread fires op 41 immediately after READY is processed,
+        # which happens before on_main_start runs. Wrapping early ensures the
+        # filter is in place before the first heartbeat fires.
+        gateway = app.gateway
         _orig_send = gateway.send
-        _orig_subscribe = gateway.subscribe
 
         def _safe_send(request):
             if not gateway.ws:
@@ -39,6 +41,12 @@ class Extension:
                 logger.debug("gateway_fix: normalized QOS heartbeat to standard format")
             _orig_send(request)
 
+        gateway.send = _safe_send
+
+    def on_main_start(self):
+        gateway = self.app.gateway
+        _orig_subscribe = gateway.subscribe
+
         def _safe_subscribe(channel_id, guild_id):
             # op 13 (DM subscribe) with a null channel_id causes Discord to close
             # the socket, which triggers an immediate reconnect loop.
@@ -47,7 +55,6 @@ class Extension:
                 return
             _orig_subscribe(channel_id, guild_id)
 
-        gateway.send = _safe_send
         gateway.subscribe = _safe_subscribe
 
     def on_reconnect(self):
